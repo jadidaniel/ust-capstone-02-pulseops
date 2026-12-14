@@ -15,6 +15,7 @@ from __future__ import annotations
 import os
 import threading
 import time
+from pathlib import Path
 from typing import Any, Dict, Optional
 
 import httpx
@@ -23,6 +24,16 @@ try:  # The SDK is only needed when Claude is available.
     from anthropic import Anthropic
 except ImportError:  # pragma: no cover - exercised only when the SDK is missing
     Anthropic = None  # type: ignore[assignment]
+
+# Load the project's own .env (git-ignored) so configuration stays inside this repo
+# and never depends on the shell or on other projects. Existing env vars win.
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+try:
+    from dotenv import load_dotenv
+
+    load_dotenv(PROJECT_ROOT / ".env", override=False)
+except ImportError:  # pragma: no cover - python-dotenv is in requirements.txt
+    pass
 
 
 PRIMARY_MODEL = os.getenv("PRIMARY_MODEL", "claude-sonnet-5-5")
@@ -96,7 +107,10 @@ def _system_prompt(system_prompt: str) -> str:
 def _call_claude(system_prompt: str, user_prompt: str, max_tokens: int) -> Dict[str, Any]:
     if Anthropic is None:
         raise RuntimeError("anthropic SDK is not installed")
-    client = Anthropic(api_key=os.environ["ANTHROPIC_API_KEY"], timeout=CLAUDE_TIMEOUT_SECONDS)
+    api_key = os.getenv("ANTHROPIC_API_KEY")
+    if not api_key:
+        raise RuntimeError("ANTHROPIC_API_KEY is not set (add it to the project .env)")
+    client = Anthropic(api_key=api_key, timeout=CLAUDE_TIMEOUT_SECONDS)
     resp = client.messages.create(
         model=PRIMARY_MODEL,
         max_tokens=max_tokens,
