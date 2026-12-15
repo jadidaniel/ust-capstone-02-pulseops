@@ -1,0 +1,5 @@
+# Pinned runtime dependencies for the LLM router (Member 1).
+# Install into the project's own .venv:  python3 -m venv .venv && ./.venv/bin/pip install -r requirements.txt
+anthropic==0.125.0
+httpx==0.28.1
+python-dotenv==1.2.1
